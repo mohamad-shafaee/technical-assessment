@@ -320,6 +320,7 @@ body {
   }
 }
 
+
 /* Import the drawing canvas styles */
 /* @import url("../components/DrawingCanvas/styles/drawing-canvas.css"); */
 @import url('../styles/drawing-canvas.css');

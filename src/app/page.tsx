@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useState, useRef } from "react";
 import { DrawingCanvas } from "../components/DrawingCanvas";
+import { useEffect } from "react";
 
 // Custom color palette
 const customColors = [
@@ -17,11 +18,16 @@ const customColors = [
 export default function Home() {
   const [activeExample, setActiveExample] = useState<
     "basic" | "custom" | "recording" | "streaming"
-  >("streaming");
+  >("recording");
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const mediaRecorder = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
+  const [videoURL, setVideoURL] = useState(null);
+
+  useEffect(() => {
+
+}, []);
 
   // Basic example stream handler
   const handleBasicStreamReady = (stream: MediaStream) => {
@@ -31,6 +37,10 @@ export default function Home() {
   // Streaming example handler
   const handleStreamingReady = (stream: MediaStream) => {
     setLocalStream(stream);
+    // Initialize recording using the same stream
+  if (!mediaRecorder.current) {
+    handleRecordingStreamReady(stream);
+  }
     console.log("Streaming ready with tracks:", {
       video: stream.getVideoTracks()[0]?.getSettings(),
       audio: stream.getAudioTracks()[0]
@@ -39,8 +49,13 @@ export default function Home() {
     });
   };
 
+
   // Recording example handler
   const handleRecordingStreamReady = (stream: MediaStream) => {
+    if (!MediaRecorder) {
+    alert("MediaRecorder is not supported in your browser.");
+    return;
+    }
     mediaRecorder.current = new MediaRecorder(stream, {
       mimeType: "video/webm",
     });
@@ -52,8 +67,10 @@ export default function Home() {
     };
 
     mediaRecorder.current.onstop = () => {
+      if (chunks.current.length === 0) return;
       const blob = new Blob(chunks.current, { type: "video/webm" });
       const url = URL.createObjectURL(blob);
+      setVideoURL(url);
       const a = document.createElement("a");
       a.href = url;
       a.download = `drawing-${new Date().toISOString()}.webm`;
@@ -154,7 +171,8 @@ export default function Home() {
         )}
 
         {/* Recording Example */}
-        {activeExample === "recording" && (
+        {activeExample === "recording" && (  
+           <div className="recording-flex-container flex flex-row gap-4 items-start w-full">     
           <div className="example-section">
             <h2>Canvas Recording</h2>
             <p>Record your drawing session and download it as a video file.</p>
@@ -179,8 +197,18 @@ export default function Home() {
                 canvasClassName="custom-canvas"
               />
             </div>
+            
           </div>
-        )}
+<div className="video-preview w-80 border rounded-xl shadow-md bg-yellow mt-42">
+    <h3 className="text-lg font-semibold mb-2 ml-4">Recorded Video Preview</h3>
+    {videoURL ? (
+      <video src={videoURL} controls className="w-full rounded-lg border"/>
+    ) : (
+      <p className="text-gray-500 text-sm ml-4 mb-4">No recording yet.</p>
+    )}
+  </div>
+        </div>
+           )}
 
         {/* Streaming Example */}
         {activeExample === "streaming" && (
